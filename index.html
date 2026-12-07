@@ -4,7 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#2563EB" />
-  <link rel="manifest" href="./manifest.json" />
+ <link id="dynamicManifest" rel="manifest" />
+  <script>
+    (function () {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#2563EB';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 260px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('플', 256, 270);
+      const pngUrl = canvas.toDataURL('image/png');
+      const manifest = {
+        name: '자격증 스마트 플래너',
+        short_name: '자격증플래너',
+        start_url: location.href,
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#EEF2F7',
+        theme_color: '#2563EB',
+        icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('dynamicManifest').href = URL.createObjectURL(blob);
+    })();
+  </script> 
   <title>자격증 스마트 플래너</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
