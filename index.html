@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563EB" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>자격증 스마트 플래너</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    * {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #EEF2F7;
+      color: #0F172A;
+      margin: 0;
+      padding: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-pop { animation: popIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+  <div class="w-full max-w-[430px] min-h-screen bg-[#F8FAFC] shadow-xl flex flex-col relative pb-5">
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">플</div>
+          <div class="min-w-0">
+            <h1 class="text-[15px] font-extrabold tracking-tight text-slate-900 leading-tight truncate">자격증 스마트 플래너</h1>
+            <p id="headerDateLabel" class="text-[11px] font-medium text-slate-500 leading-tight">기준일: 2026.12.07 (월)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="switchPage('my')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[11px] font-bold transition">
+            내 페이지
+          </button>
+          <button type="button" onclick="openCertModal()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-bold transition shadow-sm">
+            + 추가
+          </button>
+        </div>
+      </div>
+
+      <!-- 자격증 선택 탭 -->
+      <div id="certTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2"></div>
+    </header>
+
+    <!-- 시험 종료 안내 배너 -->
+    <div id="finishedBanner" class="hidden mx-3.5 mt-2.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-900 flex items-center justify-between gap-2">
+      <div id="finishedBannerText" class="leading-snug font-semibold">시험일이 지나 정리된 자격증이 있습니다.</div>
+      <button type="button" id="moveToMyPageBtn" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px]">
+        내 페이지 등록
+      </button>
+    </div>
+
+    <!-- 메인 플래너 페이지 -->
+    <main id="plannerPage" class="px-3.5 pt-2.5 space-y-2.5 flex-1">
+      <!-- 1. D-Day 및 진행률 요약 카드 -->
+      <section class="rounded-2xl bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-600 text-white p-3.5 shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-semibold">목표 자격증</span>
+              <span id="examDateText" class="text-[11px] text-blue-100 font-medium">시험일 2027.01.16</span>
+            </div>
+            <h2 id="certTitle" class="text-lg font-extrabold tracking-tight mt-0.5 truncate">컴활 2급 필기</h2>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openCertModal(true)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition">수정</button>
+            <div class="px-2.5 py-1 rounded-xl bg-white text-blue-700 font-black text-base tracking-tight shadow-sm" id="dDayBadge">D-40</div>
+          </div>
+        </div>
+
+        <div class="mt-2.5">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-blue-100 mb-1">
+            <span>종합 진도율</span>
+            <span id="overallProgressText" class="text-white font-bold">42%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-blue-950/35 overflow-hidden">
+            <div id="overallProgressBar" class="h-full bg-white rounded-full transition-all duration-300" style="width: 42%;"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2 text-[11px]">
+            <div class="bg-white/12 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-blue-100">인강 진도</span>
+              <span id="lectureStatText" class="font-bold text-white">21 / 50강</span>
+            </div>
+            <div class="bg-white/12 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-blue-100">문제 풀이</span>
+              <span id="problemStatText" class="font-bold text-white">180 / 500문제</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 오늘의 최소 권장 공부시간 -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold text-blue-600">예습·복습 포함 자동 산출</p>
+            <h3 class="text-sm font-extrabold text-slate-900">오늘의 최소 권장 공부시간</h3>
+          </div>
+          <div id="totalMinTimeBadge" class="text-lg font-black text-blue-600 tracking-tight">1시간 45분</div>
+        </div>
+        <div id="timeBreakdownRow" class="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-600"></div>
+        <div id="forgettingAlert" class="hidden mt-2 rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] text-amber-800 flex items-center justify-between gap-2">
+          <span id="forgettingAlertDesc" class="leading-snug font-semibold"></span>
+          <button type="button" onclick="dismissForgettingForToday()" class="shrink-0 px-2 py-0.5 rounded bg-amber-200/80 hover:bg-amber-200 text-amber-900 font-bold text-[10px]">해제</button>
+        </div>
+      </section>
+
+      <!-- 3. 오늘 할 일 체크리스트 + 바로 아래 초과 분량 예약 -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">오늘 할 일</h3>
+            <p class="text-[10px] text-slate-500">24시 지나면 체크분 합산 & 미체크분 자동 재분배</p>
+          </div>
+          <span id="checklistStatusPill" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">0 / 4 완료</span>
+        </div>
+
+        <div id="todayChecklist" class="space-y-1.5"></div>
+
+        <!-- 체크리스트 바로 아래: 초과 달성 분량(24시 경과 시 자동 반영) -->
+        <div class="mt-2.5 pt-2.5 border-t border-dashed border-slate-200">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-extrabold text-slate-700">초과 달성 분량 (24시 자동 반영)</span>
+            <span id="pendingExtraSummary" class="text-[10px] font-bold text-blue-600">+0강 · +0문제</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-2 py-1.5 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-bold text-slate-500">인강 추가</div>
+                <div id="extraLecDisplay" class="text-xs font-extrabold text-slate-800">+0강</div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="adjustExtra('lecture', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs active:scale-95">-</button>
+                <button type="button" onclick="adjustExtra('lecture', 1)" class="w-6 h-6 rounded-lg bg-blue-600 text-white font-bold text-xs active:scale-95">+</button>
+              </div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-2 py-1.5 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-bold text-slate-500">문제 추가</div>
+                <div id="extraProbDisplay" class="text-xs font-extrabold text-slate-800">+0문제</div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="adjustExtra('problem', -10)" class="px-1.5 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-[10px] active:scale-95">-10</button>
+                <button type="button" onclick="adjustExtra('problem', -5)" class="px-1.5 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-[10px] active:scale-95">-5</button>
+                <button type="button" onclick="adjustExtra('problem', 5)" class="px-1.5 h-6 rounded-lg bg-blue-600 text-white font-bold text-[10px] active:scale-95">+5</button>
+                <button type="button" onclick="adjustExtra('problem', 10)" class="px-1.5 h-6 rounded-lg bg-blue-700 text-white font-bold text-[10px] active:scale-95">+10</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 캘린더 (휴식·여행 일정 등록 & 자동 반영) -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">일정 캘린더 (휴식·여행)</h3>
+            <p class="text-[10px] text-slate-500">날짜를 눌러 휴식/여행 기록 시 일정 자동 재계산</p>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="changeCalMonth(-1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">‹</button>
+            <span id="calMonthLabel" class="text-xs font-extrabold text-slate-800 px-1">2026.12</span>
+            <button type="button" onclick="changeCalMonth(1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">›</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 mb-1">
+          <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-500">토</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center"></div>
+
+        <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-400"></i>휴식/여행</span>
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-500"></i>시험일</span>
+          </div>
+          <span id="activeStudyDaysLabel" class="font-bold text-slate-700">남은 학습일: -일</span>
+        </div>
+      </section>
+
+      <!-- 5. 다가오는 일정표 -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-3 shadow-sm">
+        <h3 class="text-sm font-extrabold text-slate-900 mb-2">다가오는 일정표</h3>
+        <div id="upcomingScheduleList" class="space-y-1.5"></div>
+      </section>
+    </main>
+
+    <!-- 내 페이지 (취득 자격증 및 유효기간 관리) -->
+    <main id="myPage" class="hidden px-3.5 pt-2.5 space-y-2.5 flex-1">
+      <section class="rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 text-white p-3.5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold text-slate-300">내 페이지</p>
+            <h2 class="text-base font-extrabold mt-0.5">취득 자격증 및 유효기간</h2>
+          </div>
+          <button type="button" onclick="switchPage('planner')" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold">
+            플래너로
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-300 mt-1.5">합격한 자격증과 유효기간(만료일 또는 영구 유효)을 기록하세요.</p>
+      </section>
+
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-3 shadow-sm space-y-2">
+        <h3 class="text-xs font-extrabold text-slate-800">취득 자격증 등록</h3>
+        <input id="acqNameInput" type="text" placeholder="자격증명 (예: 컴퓨터활용능력 2급)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-blue-500" />
+        <div class="grid grid-cols-2 gap-1.5">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">취득일</label>
+            <input id="acqDateInput" type="date" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">유효기간 만료일</label>
+            <input id="acqExpiryInput" type="date" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+          </div>
+        </div>
+        <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 pt-0.5 cursor-pointer">
+          <input id="acqPermanentCheckbox" type="checkbox" onchange="toggleExpiryInput()" class="rounded border-slate-300 text-blue-600" />
+          유효기간 없음 (영구/평생 유효)
+        </label>
+        <button type="button" onclick="addAcquiredCert()" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+          내 페이지에 추가
+        </button>
+      </section>
+
+      <section class="space-y-2">
+        <h3 class="text-xs font-extrabold text-slate-700 px-0.5">보유 자격증 목록</h3>
+        <div id="acquiredCertList" class="space-y-2"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 캘린더 날짜 휴식/여행 모달 -->
+  <div id="dayModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-[380px] rounded-2xl bg-white p-4 shadow-2xl animate-pop space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 id="dayModalTitle" class="text-sm font-extrabold text-slate-900">2026.12.10 일정 설정</h4>
+        <button type="button" onclick="closeDayModal()" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" id="typeStudyBtn" onclick="selectDayType('study')" class="py-2 rounded-xl border text-xs font-bold">학습일</button>
+        <button type="button" id="typeRestBtn" onclick="selectDayType('rest')" class="py-2 rounded-xl border text-xs font-bold">휴식</button>
+        <button type="button" id="typeTripBtn" onclick="selectDayType('trip')" class="py-2 rounded-xl border text-xs font-bold">여행</button>
+      </div>
+      <input id="dayNoteInput" type="text" placeholder="메모 (예: 가족 여행, 휴식)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-blue-500" />
+      <div class="flex gap-2">
+        <button type="button" onclick="closeDayModal()" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">취소</button>
+        <button type="button" onclick="saveDayEvent()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 자격증 추가/수정 모달 -->
+  <div id="certModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-[390px] rounded-2xl bg-white p-4 shadow-2xl animate-pop space-y-2.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h4 id="certModalTitle" class="text-sm font-extrabold text-slate-900">자격증 추가</h4>
+        <button type="button" onclick="closeCertModal()" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">자격증 이름</label>
+        <input id="modalCertName" type="text" placeholder="예: 한국사능력검정시험 심화" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">시험일</label>
+        <input id="modalExamDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">전체 인강 수</label>
+          <input id="modalTotalLec" type="number" min="1" value="40" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">완료 인강 수</label>
+          <input id="modalDoneLec" type="number" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">전체 문제 수</label>
+          <input id="modalTotalProb" type="number" min="0" value="300" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">완료 문제 수</label>
+          <input id="modalDoneProb" type="number" min="0" value="0" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-1">1강 분(분)</label>
+          <input id="modalLecMin" type="number" min="5" value="30" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-1">1문제 분(분)</label>
+          <input id="modalProbMin" type="number" min="0.5" step="0.5" value="2" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-1">예·복습(%)</label>
+          <input id="modalReviewPct" type="number" min="0" max="150" value="50" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 text-xs" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="deleteCertBtn" onclick="deleteCurrentCert()" class="hidden px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">삭제</button>
+        <button type="button" onclick="closeCertModal()" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">취소</button>
+        <button type="button" onclick="saveCertModal()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cert_smart_planner_v4';
+
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function addDaysKey(key, delta) {
+      const dt = parseDateKey(key);
+      dt.setDate(dt.getDate() + delta);
+      return formatDateKey(dt);
+    }
+    function diffDaysKey(fromKey, toKey) {
+      const a = parseDateKey(fromKey);
+      const b = parseDateKey(toKey);
+      return Math.round((b - a) / (1000 * 60 * 60 * 24));
+    }
+    function formatKoreanDate(key) {
+      const dt = parseDateKey(key);
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      return `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')} (${days[dt.getDay()]})`;
+    }
+    function formatMinutes(min) {
+      const rounded = Math.max(0, Math.round(min));
+      const h = Math.floor(rounded / 60);
+      const m = rounded % 60;
+      if (h === 0) return `${m}분`;
+      if (m === 0) return `${h}시간`;
+      return `${h}시간 ${m}분`;
+    }
+
+    function createDefaultState(todayKey) {
+      return {
+        lastSystemDate: todayKey,
+        activeCertId: 'com활2',
+        calYear: parseDateKey(todayKey).getFullYear(),
+        calMonth: parseDateKey(todayKey).getMonth(),
+        certs: [
+          {
+            id: 'com활2',
+            name: '컴활 2급 필기',
+            examDate: addDaysKey(todayKey, 40),
+            totalLectures: 50,
+            completedLectures: 21,
+            totalProblems: 500,
+            completedProblems: 180,
+            minutesPerLecture: 30,
+            minutesPerProblem: 2,
+            reviewRatio: 50,
+            extraLectureQueue: 0,
+            extraProblemQueue: 0,
+            forgettingBonusMinutes: 0,
+            forgettingReason: '',
+            dayEvents: {},
+            todayTasks: []
+          }
+        ],
+        finishedQueue: [],
+        acquiredCerts: [
+          {
+            id: 'acq-sample-1',
+            name: '운전면허 2종 보통',
+            acquiredDate: '2025-08-15',
+            expiryDate: '2035-08-15',
+            isPermanent: false
+          }
+        ]
+      };
+    }
+
+    let state = null;
+    let editingCertId = null;
+    let selectedModalDateKey = null;
+    let selectedModalDayType = 'rest';
+
+    function loadState() {
+      const todayKey = formatDateKey(new Date());
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState(todayKey);
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.certs)) return createDefaultState(todayKey);
+        return parsed;
+      } catch (e) {
+        return createDefaultState(todayKey);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getActiveCert() {
+      if (!state.certs.length) return null;
+      return state.certs.find(c => c.id === state.activeCertId) || state.certs[0];
+    }
+
+    function getRemainingStudyDates(cert, fromKey) {
+      const daysUntilExam = diffDaysKey(fromKey, cert.examDate);
+      const dates = [];
+      for (let i = 0; i < daysUntilExam; i++) {
+        const dKey = addDaysKey(fromKey, i);
+        const ev = cert.dayEvents && cert.dayEvents[dKey];
+        if (!ev || ev.type === 'study') {
+          dates.push(dKey);
+        }
+      }
+      return dates;
+    }
+
+    function calcForgettingBonus(cert, fromKey) {
+      let consecutiveRest = 0;
+      for (let back = 1; back <= 5; back++) {
+        const prevKey = addDaysKey(fromKey, -back);
+        const ev = cert.dayEvents && cert.dayEvents[prevKey];
+        if (ev && (ev.type === 'rest' || ev.type === 'trip')) {
+          consecutiveRest++;
+        } else {
+          break;
+        }
+      }
+      if (consecutiveRest === 0) return { minutes: 0, reason: '' };
+      const factor = consecutiveRest === 1 ? 0.25 : consecutiveRest === 2 ? 0.45 : 0.65;
+      const baseReview = Math.max(15, Math.round(cert.minutesPerLecture * factor));
+      return {
+        minutes: baseReview,
+        reason: `${consecutiveRest}일 휴식/여행으로 기억 희석 보충 복습 +${baseReview}분 반영`
+      };
+    }
+
+    function buildTodayTasks(cert, todayKey) {
+      const evToday = cert.dayEvents && cert.dayEvents[todayKey];
+      if (evToday && (evToday.type === 'rest' || evToday.type === 'trip')) {
+        return [
+          { id: 't-rest', label: `${evToday.type === 'trip' ? '여행' : '휴식'} 일정으로 신규 진도 휴식`, type: 'rest', lec: 0, prob: 0, min: 0, checked: true }
+        ];
+      }
+
+      const studyDates = getRemainingStudyDates(cert, todayKey);
+      const divisor = Math.max(1, studyDates.length);
+      const remLec = Math.max(0, cert.totalLectures - cert.completedLectures);
+      const remProb = Math.max(0, cert.totalProblems - cert.completedProblems);
+
+      const todayLec = remLec > 0 ? Math.max(1, Math.ceil(remLec / divisor)) : 0;
+      const todayProb = remProb > 0 ? Math.max(5, Math.round((remProb / divisor) / 5) * 5) : 0;
+
+      const tasks = [];
+      if (todayLec > 0) {
+        const startLec = cert.completedLectures + 1;
+        const endLec = Math.min(cert.totalLectures, cert.completedLectures + todayLec);
+        tasks.push({
+          id: 't-lec',
+          label: startLec === endLec ? `인강 ${startLec}강 수강` : `인강 ${startLec}~${endLec}강 수강 (${todayLec}강)`,
+          type: 'lecture',
+          lec: todayLec,
+          prob: 0,
+          min: todayLec * cert.minutesPerLecture,
+          checked: false
+        });
+      }
+      if (todayProb > 0) {
+        tasks.push({
+          id: 't-prob',
+          label: `문제 ${todayProb}문제 풀이`,
+          type: 'problem',
+          lec: 0,
+          prob: todayProb,
+          min: Math.round(todayProb * cert.minutesPerProblem),
+          checked: false
+        });
+      }
+      const baseStudyMin = (todayLec * cert.minutesPerLecture) + (todayProb * cert.minutesPerProblem);
+      const reviewMin = Math.round(baseStudyMin * (cert.reviewRatio / 100));
+      if (reviewMin > 0) {
+        tasks.push({
+          id: 't-rev',
+          label: `당일 개념·오답 복습 (${reviewMin}분)`,
+          type: 'review',
+          lec: 0,
+          prob: 0,
+          min: reviewMin,
+          checked: false
+        });
+      }
+      if (cert.forgettingBonusMinutes > 0) {
+        tasks.push({
+          id: 't-forget',
+          label: `기억 희석 보충 복습 (+${cert.forgettingBonusMinutes}분)`,
+          type: 'forgetting',
+          lec: 0,
+          prob: 0,
+          min: cert.forgettingBonusMinutes,
+          checked: false
+        });
+      }
+      if (!tasks.length) {
+        tasks.push({
+          id: 't-done',
+          label: '목표 분량 완료! 최종 요약 정리',
+          type: 'review',
+          lec: 0,
+          prob: 0,
+          min: 30,
+          checked: false
+        });
+      }
+      return tasks;
+    }
+
+    function settleDayTransition(oldDateKey, newDateKey) {
+      const remainingCerts = [];
+      for (const cert of state.certs) {
+        let doneLec = 0;
+        let doneProb = 0;
+        (cert.todayTasks || []).forEach(task => {
+          if (task.checked) {
+            doneLec += task.lec || 0;
+            doneProb += task.prob || 0;
+          }
+        });
+        doneLec += cert.extraLectureQueue || 0;
+        doneProb += cert.extraProblemQueue || 0;
+
+        cert.completedLectures = Math.min(cert.totalLectures, Math.max(0, cert.completedLectures + doneLec));
+        cert.completedProblems = Math.min(cert.totalProblems, Math.max(0, cert.completedProblems + doneProb));
+        cert.extraLectureQueue = 0;
+        cert.extraProblemQueue = 0;
+
+        if (diffDaysKey(newDateKey, cert.examDate) <= 0) {
+          state.finishedQueue.unshift({
+            id: cert.id + '-' + Date.now(),
+            name: cert.name,
+            examDate: cert.examDate
+          });
+        } else {
+          const forget = calcForgettingBonus(cert, newDateKey);
+          cert.forgettingBonusMinutes = forget.minutes;
+          cert.forgettingReason = forget.reason;
+          cert.todayTasks = buildTodayTasks(cert, newDateKey);
+          remainingCerts.push(cert);
+        }
+      }
+      state.certs = remainingCerts;
+      if (state.certs.length > 0 && !state.certs.some(c => c.id === state.activeCertId)) {
+        state.activeCertId = state.certs[0].id;
+      }
+      state.lastSystemDate = newDateKey;
+      saveState();
+    }
+
+    function syncWithSystemClock() {
+      const nowKey = formatDateKey(new Date());
+      if (!state.lastSystemDate) {
+        state.lastSystemDate = nowKey;
+        state.certs.forEach(c => {
+          if (!c.todayTasks || !c.todayTasks.length) {
+            c.todayTasks = buildTodayTasks(c, nowKey);
+          }
+        });
+        saveState();
+        return;
+      }
+      if (nowKey !== state.lastSystemDate) {
+        settleDayTransition(state.lastSystemDate, nowKey);
+      } else {
+        state.certs.forEach(c => {
+          if (!c.todayTasks || !c.todayTasks.length) {
+            c.todayTasks = buildTodayTasks(c, nowKey);
+          }
+        });
+      }
+    }
+
+    function switchPage(page) {
+      const plannerEl = document.getElementById('plannerPage');
+      const myEl = document.getElementById('myPage');
+      if (page === 'my') {
+        plannerEl.classList.add('hidden');
+        myEl.classList.remove('hidden');
+        renderMyPage();
+      } else {
+        myEl.classList.add('hidden');
+        plannerEl.classList.remove('hidden');
+        renderAll();
+      }
+    }
+
+    function renderAll() {
+      const todayKey = state.lastSystemDate;
+      document.getElementById('headerDateLabel').textContent = `기준일: ${formatKoreanDate(todayKey)}`;
+
+      // 시험 종료 배너
+      const banner = document.getElementById('finishedBanner');
+      if (state.finishedQueue.length > 0) {
+        const item = state.finishedQueue[0];
+        banner.classList.remove('hidden');
+        document.getElementById('finishedBannerText').textContent = `'${item.name}' 시험일(${item.examDate})이 지나 정리되었습니다.`;
+        document.getElementById('moveToMyPageBtn').onclick = () => {
+          switchPage('my');
+          document.getElementById('acqNameInput').value = item.name;
+          document.getElementById('acqDateInput').value = item.examDate;
+          state.finishedQueue.shift();
+          saveState();
+          banner.classList.add('hidden');
+        };
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // 탭 렌더링
+      const tabsEl = document.getElementById('certTabs');
+      tabsEl.innerHTML = '';
+      state.certs.forEach(cert => {
+        const active = cert.id === getActiveCert()?.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-full bg-blue-600 text-white text-[11px] font-bold shrink-0'
+          : 'px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 text-[11px] font-semibold shrink-0';
+        btn.textContent = cert.name;
+        btn.onclick = () => {
+          state.activeCertId = cert.id;
+          saveState();
+          renderAll();
+        };
+        tabsEl.appendChild(btn);
+      });
+
+      const cert = getActiveCert();
+      if (!cert) {
+        document.getElementById('certTitle').textContent = '등록된 자격증이 없습니다';
+        document.getElementById('dDayBadge').textContent = 'D-Day';
+        document.getElementById('totalMinTimeBadge').textContent = '0분';
+        document.getElementById('todayChecklist').innerHTML = '<p class="text-xs text-slate-400 py-2">우측 상단 + 추가 버튼으로 자격증을 등록하세요.</p>';
+        document.getElementById('upcomingScheduleList').innerHTML = '';
+        renderCalendar(null, todayKey);
+        return;
+      }
+
+      const dDay = diffDaysKey(todayKey, cert.examDate);
+      document.getElementById('certTitle').textContent = cert.name;
+      document.getElementById('examDateText').textContent = `시험일 ${cert.examDate.replace(/-/g, '.')}`;
+      document.getElementById('dDayBadge').textContent = dDay > 0 ? `D-${dDay}` : 'D-Day';
+
+      const lecRatio = cert.totalLectures > 0 ? cert.completedLectures / cert.totalLectures : 1;
+      const probRatio = cert.totalProblems > 0 ? cert.completedProblems / cert.totalProblems : 1;
+      const overallPct = Math.min(100, Math.round(((lecRatio + probRatio) / 2) * 100));
+
+      document.getElementById('overallProgressText').textContent = `${overallPct}%`;
+      document.getElementById('overallProgressBar').style.width = `${overallPct}%`;
+      document.getElementById('lectureStatText').textContent = `${cert.completedLectures} / ${cert.totalLectures}강`;
+      document.getElementById('problemStatText').textContent = `${cert.completedProblems} / ${cert.totalProblems}문제`;
+
+      // 체크리스트 및 권장 시간 계산
+      const tasks = cert.todayTasks || [];
+      const checkedCount = tasks.filter(t => t.checked).length;
+      document.getElementById('checklistStatusPill').textContent = `${checkedCount} / ${tasks.length} 완료`;
+
+      let lecMin = 0, probMin = 0, revMin = 0, forgetMin = 0;
+      tasks.forEach(t => {
+        if (t.type === 'lecture') lecMin += t.min || 0;
+        else if (t.type === 'problem') probMin += t.min || 0;
+        else if (t.type === 'review') revMin += t.min || 0;
+        else if (t.type === 'forgetting') forgetMin += t.min || 0;
+      });
+      const totalMin = lecMin + probMin + revMin + forgetMin;
+      document.getElementById('totalMinTimeBadge').textContent = formatMinutes(totalMin);
+
+      const breakdownEl = document.getElementById('timeBreakdownRow');
+      breakdownEl.innerHTML = `
+        <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">인강 ${lecMin}분</span>
+        <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">문제 ${probMin}분</span>
+        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">복습 ${revMin}분</span>
+        ${forgetMin > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">기억보충 +${forgetMin}분</span>` : ''}
+      `;
+
+      const forgetAlert = document.getElementById('forgettingAlert');
+      if (cert.forgettingBonusMinutes > 0 && cert.forgettingReason) {
+        forgetAlert.classList.remove('hidden');
+        document.getElementById('forgettingAlertDesc').textContent = cert.forgettingReason;
+      } else {
+        forgetAlert.classList.add('hidden');
+      }
+
+      const checklistEl = document.getElementById('todayChecklist');
+      checklistEl.innerHTML = '';
+      tasks.forEach(task => {
+        const row = document.createElement('label');
+        row.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border cursor-pointer transition ${
+          task.checked ? 'bg-blue-50/70 border-blue-200 text-slate-400 line-through' : 'bg-slate-50/80 border-slate-200/80 text-slate-800 hover:bg-slate-100/70'
+        }`;
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2 min-w-0';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!task.checked;
+        cb.className = 'w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-0 shrink-0';
+        cb.onchange = () => {
+          task.checked = cb.checked;
+          saveState();
+          renderAll();
+        };
+        const span = document.createElement('span');
+        span.className = 'text-xs font-semibold truncate';
+        span.textContent = task.label;
+        left.appendChild(cb);
+        left.appendChild(span);
+
+        const right = document.createElement('span');
+        right.className = 'text-[10px] font-bold text-slate-400 shrink-0';
+        right.textContent = task.min > 0 ? `${task.min}분` : '';
+
+        row.appendChild(left);
+        row.appendChild(right);
+        checklistEl.appendChild(row);
+      });
+
+      // 초과 달성 분량 표시
+      const eLec = cert.extraLectureQueue || 0;
+      const eProb = cert.extraProblemQueue || 0;
+      document.getElementById('extraLecDisplay').textContent = `${eLec >= 0 ? '+' : ''}${eLec}강`;
+      document.getElementById('extraProbDisplay').textContent = `${eProb >= 0 ? '+' : ''}${eProb}문제`;
+      document.getElementById('pendingExtraSummary').textContent = `${eLec >= 0 ? '+' : ''}${eLec}강 · ${eProb >= 0 ? '+' : ''}${eProb}문제`;
+
+      renderCalendar(cert, todayKey);
+      renderUpcomingSchedule(cert, todayKey);
+    }
+
+    function adjustExtra(kind, delta) {
+      const cert = getActiveCert();
+      if (!cert) return;
+      if (kind === 'lecture') {
+        const maxAdd = Math.max(0, cert.totalLectures - cert.completedLectures);
+        cert.extraLectureQueue = Math.min(maxAdd, Math.max(0, (cert.extraLectureQueue || 0) + delta));
+      } else {
+        const maxAdd = Math.max(0, cert.totalProblems - cert.completedProblems);
+        cert.extraProblemQueue = Math.min(maxAdd, Math.max(0, (cert.extraProblemQueue || 0) + delta));
+      }
+      saveState();
+      renderAll();
+    }
+
+    function dismissForgettingForToday() {
+      const cert = getActiveCert();
+      if (!cert) return;
+      cert.forgettingBonusMinutes = 0;
+      cert.forgettingReason = '';
+      cert.todayTasks = (cert.todayTasks || []).filter(t => t.type !== 'forgetting');
+      saveState();
+      renderAll();
+    }
+
+    function changeCalMonth(delta) {
+      let m = state.calMonth + delta;
+      let y = state.calYear;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+      state.calYear = y;
+      state.calMonth = m;
+      saveState();
+      renderCalendar(getActiveCert(), state.lastSystemDate);
+    }
+
+    function renderCalendar(cert, todayKey) {
+      const year = state.calYear;
+      const month = state.calMonth;
+      document.getElementById('calMonthLabel').textContent = `${year}.${String(month + 1).padStart(2, '0')}`;
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      for (let day = 1; day <= lastDate; day++) {
+        const dKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const ev = cert && cert.dayEvents ? cert.dayEvents[dKey] : null;
+        const isExam = cert && cert.examDate === dKey;
+        const isToday = dKey === todayKey;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = 'h-9 rounded-lg flex flex-col items-center justify-center text-xs font-semibold relative transition ';
+        if (isExam) {
+          cls += 'bg-rose-500 text-white font-extrabold ';
+        } else if (ev && (ev.type === 'rest' || ev.type === 'trip')) {
+          cls += 'bg-amber-100 text-amber-900 font-bold border border-amber-300 ';
+        } else if (isToday) {
+          cls += 'bg-blue-600 text-white font-extrabold ';
+        } else {
+          cls += 'hover:bg-slate-100 text-slate-700 ';
+        }
+        btn.className = cls;
+        btn.innerHTML = `<span>${day}</span><span class="text-[8px] leading-none mt-0.5">${isExam ? '시험' : ev?.type === 'trip' ? '여행' : ev?.type === 'rest' ? '휴식' : ''}</span>`;
+        btn.onclick = () => {
+          if (!cert) return;
+          openDayModal(dKey);
+        };
+        grid.appendChild(btn);
+      }
+
+      const studyDates = cert ? getRemainingStudyDates(cert, todayKey) : [];
+      document.getElementById('activeStudyDaysLabel').textContent = `남은 학습일: ${studyDates.length}일`;
+    }
+
+    function openDayModal(dKey) {
+      const cert = getActiveCert();
+      if (!cert) return;
+      selectedModalDateKey = dKey;
+      const existing = cert.dayEvents && cert.dayEvents[dKey];
+      selectedModalDayType = existing ? existing.type : 'rest';
+      document.getElementById('dayModalTitle').textContent = `${dKey.replace(/-/g, '.')} 일정 설정`;
+      document.getElementById('dayNoteInput').value = existing ? (existing.note || '') : '';
+      updateDayTypeButtons();
+      document.getElementById('dayModal').classList.remove('hidden');
+    }
+
+    function closeDayModal() {
+      document.getElementById('dayModal').classList.add('hidden');
+    }
+
+    function selectDayType(type) {
+      selectedModalDayType = type;
+      updateDayTypeButtons();
+    }
+
+    function updateDayTypeButtons() {
+      const map = {
+        study: document.getElementById('typeStudyBtn'),
+        rest: document.getElementById('typeRestBtn'),
+        trip: document.getElementById('typeTripBtn')
+      };
+      Object.entries(map).forEach(([k, el]) => {
+        if (k === selectedModalDayType) {
+          el.className = 'py-2 rounded-xl border border-blue-600 bg-blue-600 text-white text-xs font-bold';
+        } else {
+          el.className = 'py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs font-bold';
+        }
+      });
+    }
+
+    function saveDayEvent() {
+      const cert = getActiveCert();
+      if (!cert || !selectedModalDateKey) return;
+      cert.dayEvents = cert.dayEvents || {};
+      const note = document.getElementById('dayNoteInput').value.trim();
+      if (selectedModalDayType === 'study' && !note) {
+        delete cert.dayEvents[selectedModalDateKey];
+      } else {
+        cert.dayEvents[selectedModalDateKey] = { type: selectedModalDayType, note };
+      }
+
+      const forget = calcForgettingBonus(cert, state.lastSystemDate);
+      cert.forgettingBonusMinutes = forget.minutes;
+      cert.forgettingReason = forget.reason;
+      cert.todayTasks = buildTodayTasks(cert, state.lastSystemDate);
+
+      saveState();
+      closeDayModal();
+      renderAll();
+    }
+
+    function renderUpcomingSchedule(cert, todayKey) {
+      const listEl = document.getElementById('upcomingScheduleList');
+      listEl.innerHTML = '';
+
+      const remLecAfterToday = Math.max(0, cert.totalLectures - cert.completedLectures - (cert.extraLectureQueue || 0));
+      const remProbAfterToday = Math.max(0, cert.totalProblems - cert.completedProblems - (cert.extraProblemQueue || 0));
+      const futureStudyDates = getRemainingStudyDates(cert, addDaysKey(todayKey, 1));
+      const divisor = Math.max(1, futureStudyDates.length);
+
+      const perDayLec = remLecAfterToday > 0 ? Math.max(1, Math.ceil(remLecAfterToday / divisor)) : 0;
+      const perDayProb = remProbAfterToday > 0 ? Math.max(5, Math.round((remProbAfterToday / divisor) / 5) * 5) : 0;
+
+      for (let i = 1; i <= 5; i++) {
+        const dKey = addDaysKey(todayKey, i);
+        if (diffDaysKey(dKey, cert.examDate) < 0) break;
+        const isExam = dKey === cert.examDate;
+        const ev = cert.dayEvents && cert.dayEvents[dKey];
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs';
+
+        const left = document.createElement('span');
+        left.className = 'font-bold text-slate-700';
+        left.textContent = formatKoreanDate(dKey).slice(5);
+
+        const right = document.createElement('span');
+        if (isExam) {
+          right.className = 'font-extrabold text-rose-600';
+          right.textContent = '시험 당일';
+        } else if (ev && (ev.type === 'rest' || ev.type === 'trip')) {
+          right.className = 'font-bold text-amber-700';
+          right.textContent = `${ev.type === 'trip' ? '여행' : '휴식'}${ev.note ? ` (${ev.note})` : ''}`;
+        } else {
+          const estMin = (perDayLec * cert.minutesPerLecture) + Math.round(perDayProb * cert.minutesPerProblem) +
+            Math.round(((perDayLec * cert.minutesPerLecture) + Math.round(perDayProb * cert.minutesPerProblem)) * (cert.reviewRatio / 100));
+          right.className = 'font-semibold text-slate-600';
+          right.textContent = `인강 ${perDayLec}강 · 문제 ${perDayProb}문 (약 ${formatMinutes(estMin)})`;
+        }
+
+        row.appendChild(left);
+        row.appendChild(right);
+        listEl.appendChild(row);
+      }
+    }
+
+    function openCertModal(isEdit = false) {
+      const cert = isEdit ? getActiveCert() : null;
+      editingCertId = cert ? cert.id : null;
+      document.getElementById('certModalTitle').textContent = cert ? '자격증 수정' : '자격증 추가';
+      document.getElementById('deleteCertBtn').classList.toggle('hidden', !cert);
+
+      document.getElementById('modalCertName').value = cert ? cert.name : '';
+      document.getElementById('modalExamDate').value = cert ? cert.examDate : addDaysKey(state.lastSystemDate, 30);
+      document.getElementById('modalTotalLec').value = cert ? cert.totalLectures : 40;
+      document.getElementById('modalDoneLec').value = cert ? cert.completedLectures : 0;
+      document.getElementById('modalTotalProb').value = cert ? cert.totalProblems : 300;
+      document.getElementById('modalDoneProb').value = cert ? cert.completedProblems : 0;
+      document.getElementById('modalLecMin').value = cert ? cert.minutesPerLecture : 30;
+      document.getElementById('modalProbMin').value = cert ? cert.minutesPerProblem : 2;
+      document.getElementById('modalReviewPct').value = cert ? cert.reviewRatio : 50;
+
+      document.getElementById('certModal').classList.remove('hidden');
+    }
+
+    function closeCertModal() {
+      document.getElementById('certModal').classList.add('hidden');
+      editingCertId = null;
+    }
+
+    function saveCertModal() {
+      const name = document.getElementById('modalCertName').value.trim();
+      const examDate = document.getElementById('modalExamDate').value;
+      if (!name || !examDate) return;
+
+      const totalLectures = Math.max(1, Number(document.getElementById('modalTotalLec').value) || 1);
+      const completedLectures = Math.min(totalLectures, Math.max(0, Number(document.getElementById('modalDoneLec').value) || 0));
+      const totalProblems = Math.max(0, Number(document.getElementById('modalTotalProb').value) || 0);
+      const completedProblems = Math.min(totalProblems, Math.max(0, Number(document.getElementById('modalDoneProb').value) || 0));
+      const minutesPerLecture = Math.max(5, Number(document.getElementById('modalLecMin').value) || 30);
+      const minutesPerProblem = Math.max(0.5, Number(document.getElementById('modalProbMin').value) || 2);
+      const reviewRatio = Math.max(0, Number(document.getElementById('modalReviewPct').value) || 0);
+
+      if (editingCertId) {
+        const target = state.certs.find(c => c.id === editingCertId);
+        if (target) {
+          Object.assign(target, {
+            name, examDate, totalLectures, completedLectures,
+            totalProblems, completedProblems, minutesPerLecture, minutesPerProblem, reviewRatio
+          });
+          target.todayTasks = buildTodayTasks(target, state.lastSystemDate);
+          state.activeCertId = target.id;
+        }
+      } else {
+        const newCert = {
+          id: 'cert-' + Date.now(),
+          name, examDate, totalLectures, completedLectures,
+          totalProblems, completedProblems, minutesPerLecture, minutesPerProblem, reviewRatio,
+          extraLectureQueue: 0,
+          extraProblemQueue: 0,
+          forgettingBonusMinutes: 0,
+          forgettingReason: '',
+          dayEvents: {},
+          todayTasks: []
+        };
+        newCert.todayTasks = buildTodayTasks(newCert, state.lastSystemDate);
+        state.certs.push(newCert);
+        state.activeCertId = newCert.id;
+      }
+
+      saveState();
+      closeCertModal();
+      renderAll();
+    }
+
+    function deleteCurrentCert() {
+      if (!editingCertId) return;
+      state.certs = state.certs.filter(c => c.id !== editingCertId);
+      state.activeCertId = state.certs[0]?.id || null;
+      saveState();
+      closeCertModal();
+      renderAll();
+    }
+
+    function toggleExpiryInput() {
+      const isPerm = document.getElementById('acqPermanentCheckbox').checked;
+      const expInput = document.getElementById('acqExpiryInput');
+      expInput.disabled = isPerm;
+      if (isPerm) expInput.value = '';
+    }
+
+    function addAcquiredCert() {
+      const name = document.getElementById('acqNameInput').value.trim();
+      const acquiredDate = document.getElementById('acqDateInput').value || state.lastSystemDate;
+      const isPermanent = document.getElementById('acqPermanentCheckbox').checked;
+      const expiryDate = isPermanent ? '' : document.getElementById('acqExpiryInput').value;
+      if (!name) return;
+
+      state.acquiredCerts.unshift({
+        id: 'acq-' + Date.now(),
+        name, acquiredDate, expiryDate, isPermanent
+      });
+      document.getElementById('acqNameInput').value = '';
+      document.getElementById('acqExpiryInput').value = '';
+      document.getElementById('acqPermanentCheckbox').checked = false;
+      toggleExpiryInput();
+      saveState();
+      renderMyPage();
+    }
+
+    function deleteAcquiredCert(id) {
+      state.acquiredCerts = state.acquiredCerts.filter(a => a.id !== id);
+      saveState();
+      renderMyPage();
+    }
+
+    function renderMyPage() {
+      const listEl = document.getElementById('acquiredCertList');
+      listEl.innerHTML = '';
+      if (!state.acquiredCerts.length) {
+        listEl.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-center text-xs text-slate-400">아직 등록된 취득 자격증이 없습니다.</div>';
+        return;
+      }
+
+      state.acquiredCerts.forEach(item => {
+        let badgeText = '영구 유효';
+        let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (!item.isPermanent && item.expiryDate) {
+          const leftDays = diffDaysKey(state.lastSystemDate, item.expiryDate);
+          if (leftDays < 0) {
+            badgeText = '만료됨';
+            badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+          } else {
+            badgeText = `만료까지 ${leftDays}일`;
+            badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
+          }
+        }
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-white border border-slate-200/90 p-3 shadow-sm flex items-center justify-between gap-2';
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass}">${badgeText}</span>
+              <span class="text-[10px] text-slate-400">취득 ${item.acquiredDate}</span>
+            </div>
+            <h4 class="text-sm font-extrabold text-slate-900 mt-1 truncate">${item.name}</h4>
+            <p class="text-[11px] text-slate-500">${item.isPermanent ? '유효기간: 없음 (평생 유효)' : `유효기간: ${item.expiryDate || '미입력'} 까지`}</p>
+          </div>
+          <button type="button" onclick="deleteAcquiredCert('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-[11px] font-bold shrink-0">삭제</button>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    state = loadState();
+    syncWithSystemClock();
+    renderAll();
+    setInterval(() => {
+      const prevDate = state.lastSystemDate;
+      syncWithSystemClock();
+      if (state.lastSystemDate !== prevDate) {
+        renderAll();
+      }
+    }, 30000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "자격증 스마트 플래너",
+  "short_name": "자격증플래너",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF2F7",
+  "theme_color": "#2563EB",
+  "icons": []
+}
